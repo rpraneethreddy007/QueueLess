@@ -1,19 +1,25 @@
 {
   "name": "server",
   "version": "1.0.0",
-  "description": "",
+  "description": "QueueLess backend API",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "migrate": "node scripts/migrate.js",
+    "migrate:create": "node-pg-migrate create -m migrations -j sql",
+    "migrate:down": "node scripts/migrate.js down",
+    "migrate:redo": "node scripts/migrate.js redo",
+    "seed": "node scripts/seed.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
@@ -25,6 +31,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "minimatch": "^11.0.28",
+    "node-pg-migrate": "^9.0.1",
     "nodemon": "^3.1.14"
   },
   "overrides": {
