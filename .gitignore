@@ -1,7 +1,8 @@
+
 # Dependencies
 node_modules/
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
@@ -19,10 +20,7 @@ __pycache__/
 .venv/
 venv/
 
-# Python virtual environment
-.venv/
-
-# Editor and OS
+# Editor and operating system
 .vscode/
 .DS_Store
 Thumbs.db
