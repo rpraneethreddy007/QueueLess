@@ -1,0 +1,118 @@
+const API_BASE_URL = "http://localhost:5000/api/v1";
+
+let csrfToken = null;
+
+// Custom error class for consistent API error handling.
+export class ApiError extends Error {
+  constructor(message, status, code, details) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+// Store the latest CSRF token in memory.
+export function setCsrfToken(token) {
+  csrfToken = token;
+}
+
+// Clear the token after logout.
+export function clearCsrfToken() {
+  csrfToken = null;
+}
+
+// Common function for communicating with the backend.
+async function apiRequest(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...options.headers,
+  };
+
+  const method = (options.method || "GET").toUpperCase();
+
+  // All state-changing requests require a CSRF token.
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    if (!csrfToken) {
+      throw new ApiError(
+        "CSRF token is unavailable. Please refresh and try again.",
+        403,
+        "CSRF_TOKEN_MISSING",
+      );
+    }
+
+    headers["X-CSRF-Token"] = csrfToken;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    method,
+    headers,
+    credentials: "include",
+  });
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new ApiError(
+      payload?.error?.message || "Something went wrong.",
+      response.status,
+      payload?.error?.code || "API_ERROR",
+      payload?.error?.details,
+    );
+  }
+
+  return payload;
+}
+
+// Establish an anonymous session and obtain its CSRF token.
+export async function initializeCsrf() {
+  const response = await apiRequest("/auth/csrf-token");
+
+  const token = response?.data?.csrfToken;
+
+  if (!token) {
+    throw new Error("Backend did not return a CSRF token.");
+  }
+
+  setCsrfToken(token);
+
+  return token;
+}
+
+// Authenticate an existing account.
+export async function loginUser(email, password) {
+  const response = await apiRequest("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+
+  // Login regenerates the session, so replace the old CSRF token.
+  if (response?.data?.csrfToken) {
+    setCsrfToken(response.data.csrfToken);
+  }
+
+  return response.data.user;
+}
+
+// Retrieve the currently authenticated user.
+export async function getCurrentUser() {
+  const response = await apiRequest("/auth/me");
+
+  return {
+    user: response.data.user,
+    memberships: response.data.memberships,
+  };
+}
+
+// Destroy the current authenticated session.
+export async function logoutUser() {
+  try {
+    return await apiRequest("/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    clearCsrfToken();
+  }
+}
