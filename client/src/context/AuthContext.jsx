@@ -12,6 +12,7 @@ import {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [memberships, setMemberships] = useState([]);
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
 
     setUser(result.user);
     setMemberships(result.memberships);
+    setIsPlatformAdmin(result.isPlatformAdmin);
 
     return result.user;
   }, []);
@@ -36,6 +38,7 @@ export function AuthProvider({ children }) {
         if (isMounted) {
           setUser(result.user);
           setMemberships(result.memberships);
+          setIsPlatformAdmin(result.isPlatformAdmin);
           setAuthError(null);
         }
       } catch (error) {
@@ -44,10 +47,12 @@ export function AuthProvider({ children }) {
             setUser(null);
             setMemberships([]);
             setAuthError(null);
+            setIsPlatformAdmin(false);
           } else {
             setAuthError(error.message);
             setUser(null);
             setMemberships([]);
+            setIsPlatformAdmin(false);
           }
         }
       } finally {
@@ -71,6 +76,7 @@ export function AuthProvider({ children }) {
 
     setUser(result.user);
     setMemberships(result.memberships);
+    setIsPlatformAdmin(result.isPlatformAdmin);
     setAuthError(null);
 
     return result.user;
@@ -93,6 +99,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setMemberships([]);
     setAuthError(null);
+    setIsPlatformAdmin(false);
 
     // Logout destroyed the previous session.
     // Establish a fresh anonymous session for future login.
@@ -109,6 +116,7 @@ export function AuthProvider({ children }) {
     loading,
     authError,
     isAuthenticated: Boolean(user),
+    isPlatformAdmin,
     login,
     logout,
     refreshUser,

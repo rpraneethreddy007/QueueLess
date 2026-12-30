@@ -7,6 +7,9 @@ import sessionMiddleware from "./config/session.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import healthRoutes from "./routes/health.routes.js";
+import organizationRoutes from "./routes/organization.routes.js";
+import ownerRoutes from "./routes/owner.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 
 import { csrfProtection } from "./middleware/csrf.middleware.js";
 
@@ -44,6 +47,15 @@ app.use("/api/v1/health", healthRoutes);
 
 // Authentication API routes.
 app.use("/api/v1/auth", authRoutes);
+
+// Public organization discovery API.
+app.use("/api/v1/organizations", organizationRoutes);
+
+// Authenticated organization owner routes.
+app.use("/api/v1/owner", ownerRoutes);
+
+
+app.use("/api/v1/admin", adminRoutes);
 
 // Handle requests that do not match any registered route.
 // This must come after all application routes.

@@ -15,10 +15,10 @@ import env from "../config/env.js";
  *
  * requireAuth middleware attaches the verified user to req.user.
  */
+
 export async function getCurrentUser(req, res, next) {
   try {
-    // Retrieve only active organization memberships belonging
-    // to the currently authenticated user.
+    // Retrieve active organization memberships.
     const membershipResult = await pool.query(
       `SELECT
          o.id AS organization_id,
@@ -47,17 +47,29 @@ export async function getCurrentUser(req, res, next) {
       membershipStatus: membership.membership_status,
     }));
 
+    // Check platform-admin access independently of organization roles.
+    const adminResult = await pool.query(
+      `SELECT EXISTS (
+         SELECT 1
+         FROM platform_admins
+         WHERE user_id = $1
+       ) AS is_platform_admin`,
+      [req.user.id],
+    );
+
     return res.status(200).json({
       success: true,
       data: {
         user: req.user,
         memberships,
+        isPlatformAdmin: adminResult.rows[0].is_platform_admin,
       },
     });
   } catch (error) {
     return next(error);
   }
 }
+
 
 /**
  * POST /api/v1/auth/logout

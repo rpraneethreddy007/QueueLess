@@ -103,6 +103,7 @@ export async function getCurrentUser() {
   return {
     user: response.data.user,
     memberships: response.data.memberships,
+    isPlatformAdmin: response.data.isPlatformAdmin,
   };
 }
 
@@ -115,4 +116,134 @@ export async function logoutUser() {
   } finally {
     clearCsrfToken();
   }
+}
+
+
+
+/**
+ * Retrieve approved organizations for public discovery.
+ *
+ * @param {Object} filters - Search, category, and pagination filters.
+ * @param {AbortSignal} signal - Cancels an outdated request.
+ */
+export async function getPublicOrganizations({
+  search = "",
+  category = "",
+  page = 1,
+  limit = 12,
+  signal,
+} = {}) {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search.trim()) {
+    query.set("search", search.trim());
+  }
+
+  if (category.trim()) {
+    query.set("category", category.trim());
+  }
+
+  return apiRequest(`/organizations?${query.toString()}`, {
+    method: "GET",
+    signal,
+  });
+}
+
+
+/**
+ * Retrieve public details of one approved organization.
+ *
+ * @param {string} slug - Organization's public URL slug.
+ * @param {AbortSignal} signal - Cancels an outdated request.
+ */
+export async function getPublicOrganizationBySlug(slug, signal) {
+  return apiRequest(`/organizations/${encodeURIComponent(slug)}`, {
+    method: "GET",
+    signal,
+  });
+}
+
+/**
+ * Retrieve active services of one approved organization.
+ *
+ * @param {string} slug - Organization's public URL slug.
+ * @param {AbortSignal} signal - Cancels an outdated request.
+ */
+export async function getPublicOrganizationServices(slug, signal) {
+  return apiRequest(
+    `/organizations/${encodeURIComponent(slug)}/services`,
+    {
+      method: "GET",
+      signal,
+    },
+  );
+}
+
+
+
+/**
+ * Submit an application to register a new organization.
+ *
+ * The backend creates the organization in PENDING_APPROVAL state
+ * and assigns the authenticated user as its OWNER.
+ *
+ * @param {Object} organization - Organization application details.
+ */
+export async function applyForOrganization(organization) {
+  return apiRequest("/owner/organizations", {
+    method: "POST",
+    body: JSON.stringify(organization),
+  });
+}
+
+
+
+
+/**
+ * Retrieve pending organization applications for platform administrators.
+ *
+ * @param {number} page - Requested page number.
+ * @param {number} limit - Number of applications per page.
+ */
+export async function getPendingOrganizationApplications(
+  page = 1,
+  limit = 10,
+) {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  const response = await apiRequest(
+    `/admin/organization-applications?${query.toString()}`,
+  );
+
+  return response.data;
+}
+
+/**
+ * Approve or reject a pending organization application.
+ *
+ * @param {string} organizationId - Organization UUID.
+ * @param {"APPROVE" | "REJECT"} decision - Admin decision.
+ * @param {string | null} rejectionReason - Optional rejection reason.
+ */
+export async function decideOrganizationApplication(
+  organizationId,
+  decision,
+  rejectionReason = null,
+) {
+  return apiRequest(
+    `/admin/organizations/${encodeURIComponent(organizationId)}/decision`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        decision,
+        rejectionReason,
+      }),
+    },
+  );
 }

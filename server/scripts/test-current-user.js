@@ -145,10 +145,7 @@ async function runTests() {
   }
 
   for (const account of DEMO_ACCOUNTS) {
-    if (
-      typeof account.password !== "string" ||
-      account.password.length < 12
-    ) {
+    if (typeof account.password !== "string" || account.password.length < 12) {
       throw new Error(
         `Missing or invalid seed password configuration for ${account.email}.`,
       );
@@ -203,18 +200,51 @@ async function runTests() {
       staffMemberships[0].organizationSlug === "queueless-demo-clinic",
   );
 
-  // TEST 4: CUSTOMER receives an empty membership array.
+  // TEST 4: CUSTOMER receives all and only their active memberships.
   const customerResult = await loginAndGetCurrentUser(DEMO_ACCOUNTS[2]);
 
   const customerMemberships = customerResult.data.data?.memberships;
 
+  // Read the expected memberships directly from the database.
+  const expectedCustomerMembershipsResult = await pool.query(
+    `SELECT
+       o.id AS organization_id,
+       o.name AS organization_name,
+       o.slug AS organization_slug,
+       o.category AS organization_category,
+       o.approval_status AS organization_approval_status,
+       om.role,
+       om.membership_status
+     FROM organization_members om
+     INNER JOIN organizations o
+       ON o.id = om.organization_id
+     WHERE om.user_id = (
+       SELECT id FROM users WHERE email = $1
+     )
+       AND om.membership_status = 'ACTIVE'
+     ORDER BY om.created_at ASC`,
+    [DEMO_ACCOUNTS[2].email],
+  );
+
+  const expectedCustomerMemberships =
+    expectedCustomerMembershipsResult.rows.map((membership) => ({
+      organizationId: membership.organization_id,
+      organizationName: membership.organization_name,
+      organizationSlug: membership.organization_slug,
+      organizationCategory: membership.organization_category,
+      organizationApprovalStatus: membership.organization_approval_status,
+      role: membership.role,
+      membershipStatus: membership.membership_status,
+    }));
+
   assertTest(
-    "4. Customer receives empty memberships",
+    "4. Customer receives all and only their active memberships",
     customerResult.response.status === 200 &&
       customerResult.data.success === true &&
       customerResult.data.data?.user?.email === DEMO_ACCOUNTS[2].email &&
       Array.isArray(customerMemberships) &&
-      customerMemberships.length === 0,
+      JSON.stringify(customerMemberships) ===
+        JSON.stringify(expectedCustomerMemberships),
   );
 
   // TEST 5: Query parameters cannot change the authenticated identity.
@@ -234,7 +264,8 @@ async function runTests() {
     crossUserAttempt.status === 200 &&
       crossUserData.data?.user?.email === DEMO_ACCOUNTS[2].email &&
       Array.isArray(crossUserData.data?.memberships) &&
-      crossUserData.data.memberships.length === 0,
+      JSON.stringify(crossUserData.data.memberships) ===
+        JSON.stringify(customerMemberships),
   );
 
   // TEST 6: User response contains only approved public fields.
@@ -242,8 +273,7 @@ async function runTests() {
 
   assertTest(
     "6. User response contains only safe fields",
-    JSON.stringify(userKeys) ===
-      JSON.stringify(["email", "fullName", "id"]),
+    JSON.stringify(userKeys) === JSON.stringify(["email", "fullName", "id"]),
   );
 
   // TEST 7: Membership response contains only approved fields.
@@ -261,8 +291,7 @@ async function runTests() {
 
   assertTest(
     "7. Membership response contains only approved fields",
-    JSON.stringify(membershipKeys) ===
-      JSON.stringify(expectedMembershipKeys),
+    JSON.stringify(membershipKeys) === JSON.stringify(expectedMembershipKeys),
   );
 
   // TEST 8: No password or session internals are exposed.
