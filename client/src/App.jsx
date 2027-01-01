@@ -1,16 +1,26 @@
-import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import PublicLayout from "./components/PublicLayout.jsx";
+import DashboardLayout from "./components/DashboardLayout.jsx";
 
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
+import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
+import AcceptInvitationPage from "./pages/AcceptInvitationPage.jsx";
+
 import OrganizationDetailsPage from "./pages/OrganizationDetailsPage.jsx";
 import OrganizationApplicationPage from "./pages/OrganizationApplicationPage.jsx";
+import OrganizationSettingsPage from "./pages/OrganizationSettingsPage.jsx";
 import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
+import DashboardOverviewPage from "./pages/DashboardOverviewPage.jsx";
+import ServicesPage from "./pages/ServicesPage.jsx";
+import CountersPage from "./pages/CountersPage.jsx";
+import OperatingHoursPage from "./pages/OperatingHoursPage.jsx";
+import StaffPage from "./pages/StaffPage.jsx";
 
 import { useAuth } from "./context/useAuth.js";
-
 
 function PlatformAdminRoute() {
   const { isPlatformAdmin } = useAuth();
@@ -22,71 +32,47 @@ function PlatformAdminRoute() {
   return <Outlet />;
 }
 
-function DashboardPage() {
-  const { user, memberships, logout } = useAuth();
-
-  async function handleLogout() {
-    try {
-      await logout();
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  }
-
-  return (
-    <main className="min-h-screen bg-slate-950 p-8 text-white">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">QueueLess Dashboard</h1>
-
-        <Link
-          to="/"
-          className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-        >
-          ← Back to Home
-        </Link>
-      </div>
-
-      <p className="mt-4 text-slate-300">Welcome, {user.fullName}</p>
-
-      <p className="mt-2 text-slate-400">{user.email}</p>
-
-      <p className="mt-4 text-slate-400">
-        Active organization memberships: {memberships.length}
-      </p>
-
-      <button
-        onClick={handleLogout}
-        className="mt-8 rounded-lg bg-red-600 px-5 py-2 font-semibold hover:bg-red-500"
-      >
-        Logout
-      </button>
-    </main>
-  );
-}
-
 export default function App() {
   return (
     <Routes>
       {/* Public pages */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
+
         <Route
           path="/organizations/:slug"
           element={<OrganizationDetailsPage />}
         />
       </Route>
 
-      {/* Authentication */}
+      {/* Authentication and onboarding pages */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+      {/* Public route that handles authentication internally.
+          It must remain outside ProtectedRoute so it can preserve the
+          invitation URL and redirect unauthenticated visitors to login. */}
+      <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
 
       {/* Protected pages */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
+        {/* Organization dashboard */}
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<DashboardOverviewPage />} />
+          <Route path="services" element={<ServicesPage />} />
+          <Route path="counters" element={<CountersPage />} />
+          <Route path="operating-hours" element={<OperatingHoursPage />} />
+          <Route path="staff" element={<StaffPage />} />
+          <Route path="settings" element={<OrganizationSettingsPage />} />
+        </Route>
+
         <Route
           path="/organizations/apply"
           element={<OrganizationApplicationPage />}
         />
 
+        {/* Platform administrator */}
         <Route element={<PlatformAdminRoute />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
         </Route>

@@ -1,6 +1,9 @@
 
 # Dependencies
 node_modules/
+docs/
+QueueLess_Phase3_Complete_Source.zip
+docs/development-progress.md
 
 # Environment variables and secrets
 .env
@@ -14,6 +17,18 @@ build/
 # Logs
 *.log
 npm-debug.log*
+phase5a-source-review.txt
+phase4-acceptance-debug.txt
+phase4-rate-limit-review.txt
+phase4-slice-5c-source-review.txt
+phase4-slice-5c-test-review.txt
+phase4-operating-hours-source-review.txt
+phase4-staff-management-source-review.txt
+phase4-staff-frontend-source-review.txt
+staff-frontend-current-source.txt
+phase4-current-auth-and-staff-source.txt
+phase4-invitation-frontend-review.txt
+phase4-organization-settings-source-review.txt
 
 # Python
 __pycache__/

@@ -10,6 +10,7 @@ import healthRoutes from "./routes/health.routes.js";
 import organizationRoutes from "./routes/organization.routes.js";
 import ownerRoutes from "./routes/owner.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import staffRoutes from "./routes/staff.routes.js";
 
 import { csrfProtection } from "./middleware/csrf.middleware.js";
 
@@ -56,6 +57,9 @@ app.use("/api/v1/owner", ownerRoutes);
 
 
 app.use("/api/v1/admin", adminRoutes);
+
+// Authenticated staff invitation acceptance routes.
+app.use("/api/v1/staff", staffRoutes);
 
 // Handle requests that do not match any registered route.
 // This must come after all application routes.

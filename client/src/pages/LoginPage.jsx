@@ -1,10 +1,30 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+
 import { useAuth } from "../context/useAuth.js";
+
+// Only allow internal application paths.
+// Never redirect to an external URL supplied through navigation state.
+function getSafeReturnPath(from) {
+  if (
+    !from ||
+    typeof from.pathname !== "string" ||
+    !from.pathname.startsWith("/") ||
+    from.pathname.startsWith("//")
+  ) {
+    return "/dashboard";
+  }
+
+  return `${from.pathname}${from.search || ""}${from.hash || ""}`;
+}
 
 export default function LoginPage() {
   const { login, loading, isAuthenticated, authError } = useAuth();
+
+  const location = useLocation();
   const navigate = useNavigate();
+
+  const returnPath = getSafeReturnPath(location.state?.from);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,25 +33,29 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
         Checking your session...
       </main>
     );
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={returnPath} replace />;
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (submitting) return;
 
     setError("");
     setSubmitting(true);
 
     try {
       await login(email.trim(), password);
-      navigate("/dashboard", { replace: true });
+
+      // Return to the protected page that originally required login.
+      navigate(returnPath, { replace: true });
     } catch (err) {
       setError(err.message || "Unable to log in. Please try again.");
     } finally {
@@ -40,7 +64,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-white">
       <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
         <Link
           to="/"
@@ -48,6 +72,7 @@ export default function LoginPage() {
         >
           ← Back to Home
         </Link>
+
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight">QueueLess</h1>
 
@@ -131,6 +156,16 @@ export default function LoginPage() {
             {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-5 text-center text-sm text-slate-400">
+          Don't have an account?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-blue-400 hover:text-blue-300"
+          >
+            Create an account
+          </Link>
+        </p>
 
         <p className="mt-6 text-center text-xs text-slate-500">
           Secure authentication powered by QueueLess.

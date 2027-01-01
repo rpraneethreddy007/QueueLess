@@ -56,3 +56,10 @@ export const resendVerificationLimiter = createAuthRateLimiter({
   limit: 3,
   identifier: "resend-verification",
 });
+
+// Maximum 10 staff invitation acceptance attempts per 15 minutes per IP.
+export const invitationAcceptanceLimiter = createAuthRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  identifier: "staff-invitation-acceptance",
+});
